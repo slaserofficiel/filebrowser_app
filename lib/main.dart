@@ -8,8 +8,10 @@ import 'presentation/screens/file_browser_screen.dart';
 import 'presentation/screens/file_viewer_screen.dart';
 import 'presentation/screens/shares_screen.dart';
 import 'presentation/screens/download_screen.dart';
+import 'presentation/screens/create_share_screen.dart';
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-void main() {
   runApp(const ProviderScope(child: FilebrowserApp()));
 }
 
@@ -35,25 +37,24 @@ class FilebrowserApp extends ConsumerWidget {
     final isAuthenticated = authState.value == AuthStatus.authenticated;
 
     final router = GoRouter(
-      initialLocation: '/browse/',
+      initialLocation: '/browse',
       redirect: (context, state) {
         final loc = state.matchedLocation;
-        final isLoginRoute = loc == '/login' || loc == '/login/';
+        final isLoginRoute = loc == '/login';
 
         // Not authenticated → go to login (except already on login)
         if (!isAuthenticated && !isLoginRoute) return '/login';
         // Authenticated + on login → go to browse
-        if (isAuthenticated && isLoginRoute) return '/browse/';
+        if (isAuthenticated && isLoginRoute) return '/browse';
         // All good: let routing proceed
         return null;
       },
       routes: [
         // Root → browse
-        GoRoute(path: '/', redirect: (_, __) => '/browse/'),
-        // Explicit browse with and without trailing slash
-        GoRoute(path: '/browse', redirect: (_, __) => '/browse/'),
+        GoRoute(path: '/', redirect: (_, __) => '/browse'),
+        // Explicit browse
         GoRoute(
-          path: '/browse/',
+          path: '/browse',
           builder: (_, __) => const FileBrowserScreen(path: '/'),
         ),
         // Login
@@ -78,6 +79,15 @@ class FilebrowserApp extends ConsumerWidget {
         ),
         // Shares
         GoRoute(path: '/shares', builder: (_, __) => const SharesScreen()),
+        // Create Share
+        GoRoute(
+          path: '/share/:path(.*)',
+          builder: (_, state) {
+            final rawPath = state.pathParameters['path'] ?? '';
+            final path = '/$rawPath';
+            return CreateShareScreen(path: path);
+          },
+        ),
         // Download
         GoRoute(
           path: '/download/:path(.*)',
@@ -112,7 +122,7 @@ class FilebrowserApp extends ConsumerWidget {
               ),
               const SizedBox(height: 24),
               ElevatedButton(
-                onPressed: () => context.go('/browse/'),
+                onPressed: () => context.go('/browse'),
                 child: const Text('Aller à l\'accueil'),
               ),
             ],

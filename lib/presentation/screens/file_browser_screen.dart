@@ -41,16 +41,26 @@ class FileBrowserScreen extends ConsumerWidget {
           child: _buildBreadcrumb(context, segments),
         ),
       ),
-      body: fileList.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
-        error: (err, _) => _ErrorView(err: err, path: path),
-        data: (items) => items.isEmpty
-            ? const Center(child: Text('Dossier vide', style: AppText.bodyMuted))
-            : ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: items.length,
-                itemBuilder: (ctx, i) => _FileListTile(item: items[i]),
-              ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(fileListProvider(path).future),
+        color: AppColors.primary,
+        backgroundColor: AppColors.surface,
+        child: fileList.when(
+          loading: () => const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+          error: (err, _) => _ErrorView(err: err, path: path),
+          data: (items) => items.isEmpty
+              ? ListView(
+                  children: const [
+                    SizedBox(height: 100),
+                    Center(child: Text('Dossier vide', style: AppText.bodyMuted)),
+                  ],
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: items.length,
+                  itemBuilder: (ctx, i) => _FileListTile(item: items[i]),
+                ),
+        ),
       ),
       floatingActionButton: UploadFab(currentPath: path),
     );
@@ -152,9 +162,13 @@ class _FileListTile extends ConsumerWidget {
             ),
       onTap: () {
         if (item.isDir) {
-          context.push('/browse${item.path}');
+          // Utilise GoRouter pour naviguer vers le nouveau chemin
+          // On s'assure que le chemin commence par /
+          final newPath = item.path.startsWith('/') ? item.path : '/${item.path}';
+          context.push('/browse$newPath');
         } else if (FileUtils.isTextFile(item.extension)) {
-          context.push('/view${item.path}');
+          final newPath = item.path.startsWith('/') ? item.path : '/${item.path}';
+          context.push('/view$newPath');
         }
       },
     );
@@ -162,9 +176,7 @@ class _FileListTile extends ConsumerWidget {
 
   void _handleAction(BuildContext context, WidgetRef ref, String action) async {
     if (action == 'download') {
-      final api = ref.read(apiProvider);
-      final downloadUrl = await api.getRawDownloadUrl(item.path);
-      if (context.mounted) context.push('/download${item.path}', extra: {'fileName': item.name, 'downloadUrl': downloadUrl});
+      if (context.mounted) context.push('/download${item.path}', extra: {'fileName': item.name, 'downloadUrl': ''});
     } else if (action == 'share') {
       context.push('/share${item.path}');
     } else if (action == 'view') {

@@ -181,14 +181,25 @@ class FilebrowserApi {
     return token;
   }
 
-  Future<String> getRawDownloadUrl(String path) async {
-    DebugLogService.instance.info('getRawDownloadUrl($path)', source: 'API');
+  Future<void> downloadFile(
+    String remotePath,
+    String localPath, {
+    required Function(int sent, int total) onProgress,
+  }) async {
+    DebugLogService.instance.info('downloadFile($remotePath) → $localPath', source: 'API');
     final base = await _baseUrl;
-    final encodedPath = Uri.encodeFull(path);
-    final token = await _secureStorage.read(key: ApiConstants.jwtStorageKey);
-    final url = '$base${ApiConstants.rawEndpoint}$encodedPath?auth=$token';
-    DebugLogService.instance.debug('getRawDownloadUrl($path) → $url', source: 'API');
-    return url;
+    final encodedPath = Uri.encodeFull(remotePath);
+    try {
+      await _dio.download(
+        '$base${ApiConstants.rawEndpoint}$encodedPath',
+        localPath,
+        onReceiveProgress: onProgress,
+      );
+      DebugLogService.instance.info('downloadFile($remotePath) → SUCCESS', source: 'API');
+    } on DioException catch (e) {
+      DebugLogService.instance.error('downloadFile($remotePath) → $e', source: 'API');
+      throw ApiException(e.response?.statusCode ?? 0, e.message ?? 'Erreur téléchargement');
+    }
   }
 
   // --- PARTAGE ---
