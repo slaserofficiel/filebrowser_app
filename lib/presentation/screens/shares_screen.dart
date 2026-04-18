@@ -91,7 +91,7 @@ class _ShareTile extends ConsumerWidget {
                 icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 20),
                 tooltip: 'Supprimer',
                 onPressed: () async {
-                  await ref.read(apiProvider).deleteShare(share.hash);
+                  await ref.read(fileRepositoryProvider).deleteShare(share.hash);
                   ref.invalidate(sharesProvider);
                 },
               ),

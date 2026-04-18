@@ -55,10 +55,11 @@ class UploadFab extends ConsumerWidget {
     if (file.path == null) return;
 
     final remotePath = currentPath == '/' ? '/${file.name}' : '$currentPath/${file.name}';
+    final repo = ref.read(fileRepositoryProvider);
     ref.read(uploadProvider.notifier).startUpload();
 
     try {
-      await ref.read(apiProvider).uploadFile(
+      await repo.uploadFile(
         remotePath,
         file.path!,
         onProgress: (p) => ref.read(uploadProvider.notifier).updateProgress(p),

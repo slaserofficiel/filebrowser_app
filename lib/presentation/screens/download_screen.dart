@@ -46,10 +46,11 @@ class _DownloadScreenState extends ConsumerState<DownloadScreen> {
         await Permission.manageExternalStorage.request();
       }
 
-      final api = ref.read(apiProvider);
+      final repo = ref.read(fileRepositoryProvider);
 
       Directory? dir;
       if (Platform.isAndroid) {
+        // Pour Android, on privilégie le dossier Downloads public
         dir = Directory('/storage/emulated/0/Download');
         if (!await dir.exists()) {
           dir = await getExternalStorageDirectory();
@@ -66,11 +67,11 @@ class _DownloadScreenState extends ConsumerState<DownloadScreen> {
         _error = null;
       });
 
-      await api.downloadFile(
+      await repo.downloadFile(
         widget.filePath,
         savePath,
         onProgress: (sent, total) {
-          if (total > 0) {
+          if (total > 0 && mounted) {
             setState(() {
               _progress = sent / total;
             });

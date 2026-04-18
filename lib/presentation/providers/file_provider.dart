@@ -11,9 +11,9 @@ final currentPathProvider = StateProvider<String>((ref) => '/');
 
 final fileListProvider = FutureProvider.family<List<FileItem>, String>((ref, path) async {
   DebugLogService.instance.debug('fileListProvider($path) → loading', source: 'Provider');
-  final api = ref.read(apiProvider);
+  final repo = ref.read(fileRepositoryProvider);
   try {
-    final result = await api.listDirectory(path);
+    final result = await repo.listDirectory(path);
     DebugLogService.instance.info('fileListProvider($path) → ${result.length} items', source: 'Provider');
     return result;
   } on AuthException {
@@ -24,9 +24,9 @@ final fileListProvider = FutureProvider.family<List<FileItem>, String>((ref, pat
 });
 
 final fileContentProvider = FutureProvider.family<String, String>((ref, path) async {
-  final api = ref.read(apiProvider);
+  final repo = ref.read(fileRepositoryProvider);
   try {
-    return await api.getFileContent(path);
+    return await repo.getFileContent(path);
   } on AuthException {
     ref.read(authProvider.notifier).logout();
     rethrow;
@@ -34,9 +34,9 @@ final fileContentProvider = FutureProvider.family<String, String>((ref, path) as
 });
 
 final sharesProvider = FutureProvider<List<ShareLink>>((ref) async {
-  final api = ref.read(apiProvider);
+  final repo = ref.read(fileRepositoryProvider);
   try {
-    return await api.listShares();
+    return await repo.listShares();
   } on AuthException {
     ref.read(authProvider.notifier).logout();
     rethrow;

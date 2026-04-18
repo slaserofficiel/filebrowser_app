@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,6 +13,7 @@ class FilebrowserApi {
   late final Dio _dio;
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
   String? _cachedServerUrl;
+  VoidCallback? onUnauthorized;
 
   FilebrowserApi() {
     _dio = Dio(BaseOptions(
@@ -42,8 +44,16 @@ class FilebrowserApi {
           '${error.response?.statusCode ?? "no_response"} ${error.requestOptions.uri}: ${error.message}',
           source: 'Dio',
         );
+
         if (error.response?.statusCode == 403 || error.response?.statusCode == 401) {
-          throw AuthException('Session expirée, veuillez vous reconnecter');
+          onUnauthorized?.call();
+          handler.reject(DioException(
+            requestOptions: error.requestOptions,
+            response: error.response,
+            type: error.type,
+            error: AuthException('Session expirée'),
+          ));
+          return;
         }
         handler.next(error);
       },
@@ -74,8 +84,7 @@ class FilebrowserApi {
 
       final response = await _dio.post(
         '$serverUrl${ApiConstants.loginEndpoint}',
-        options: Options(headers: {'Content-Type': 'application/json'}),
-        data: jsonEncode({'username': username, 'password': password}),
+        data: {'username': username, 'password': password},
       );
       if (response.statusCode == 200) {
         final token = response.data as String;
@@ -85,11 +94,11 @@ class FilebrowserApi {
         DebugLogService.instance.error('login() → HTTP ${response.statusCode}', source: 'API');
         throw AuthException('Identifiants incorrects');
       }
-    } on AuthException {
-      rethrow;
     } on DioException catch (e) {
       DebugLogService.instance.error('login() → FAIL: $e', source: 'API');
-      if (e.response?.statusCode == 403) throw AuthException('Identifiants incorrects');
+      if (e.response?.statusCode == 403 || e.response?.statusCode == 401) {
+        throw AuthException('Identifiants incorrects');
+      }
       throw NetworkException(e.message ?? 'Erreur réseau');
     }
   }
@@ -111,9 +120,10 @@ class FilebrowserApi {
   Future<List<FileItemModel>> listDirectory(String path) async {
     DebugLogService.instance.info('listDirectory($path)', source: 'API');
     final base = await _baseUrl;
-    final encodedPath = Uri.encodeFull(path);
+    // Utilisation de Uri pour une construction plus sûre
+    final uri = Uri.parse('$base${ApiConstants.resourcesEndpoint}$path');
     try {
-      final response = await _dio.get('$base${ApiConstants.resourcesEndpoint}$encodedPath');
+      final response = await _dio.getUri(uri);
       final data = response.data as Map<String, dynamic>;
       final items = (data['items'] as List<dynamic>? ?? [])
           .map((e) => FileItemModel.fromJson(e as Map<String, dynamic>))
@@ -129,10 +139,10 @@ class FilebrowserApi {
   Future<String> getFileContent(String path) async {
     DebugLogService.instance.info('getFileContent($path)', source: 'API');
     final base = await _baseUrl;
-    final encodedPath = Uri.encodeFull(path);
+    final uri = Uri.parse('$base${ApiConstants.rawEndpoint}$path');
     try {
-      final response = await _dio.get(
-        '$base${ApiConstants.rawEndpoint}$encodedPath',
+      final response = await _dio.getUri(
+        uri,
         options: Options(responseType: ResponseType.plain),
       );
       final content = response.data as String;

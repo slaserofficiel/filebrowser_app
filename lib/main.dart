@@ -9,6 +9,7 @@ import 'presentation/screens/file_viewer_screen.dart';
 import 'presentation/screens/shares_screen.dart';
 import 'presentation/screens/download_screen.dart';
 import 'presentation/screens/create_share_screen.dart';
+import 'presentation/screens/lock_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -31,6 +32,15 @@ class FilebrowserApp extends ConsumerWidget {
             child: CircularProgressIndicator(color: AppColors.primary),
           ),
         ),
+      );
+    }
+
+    // Show LockScreen if state is locked
+    if (authState.value == AuthStatus.locked) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.dark,
+        home: const LockScreen(),
       );
     }
 

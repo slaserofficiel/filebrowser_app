@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+    <!-- Autorise le HTTP uniquement pour le développement local si nécessaire -->
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true">192.168.12.84</domain>
+        <domain includeSubdomains="true">10.0.2.2</domain> <!-- Émulateur Android -->
+        <domain includeSubdomains="true">localhost</domain>
     </domain-config>
+
+    <!-- Par défaut, tout le trafic DOIT être en HTTPS -->
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />

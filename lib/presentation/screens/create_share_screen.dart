@@ -37,8 +37,8 @@ class _CreateShareScreenState extends ConsumerState<CreateShareScreen> {
     });
 
     try {
-      final api = ref.read(apiProvider);
-      final share = await api.createShareLink(
+      final repo = ref.read(fileRepositoryProvider);
+      final share = await repo.createShareLink(
         widget.path,
         expiresHours: _expiresHours,
         password: _passCtrl.text.isEmpty ? null : _passCtrl.text,

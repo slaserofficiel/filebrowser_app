@@ -69,6 +69,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     icon: Icons.dns_outlined,
                     validator: (v) {
                       if (v == null || v.isEmpty) return 'URL requise';
+                      if (v.startsWith('http://') && !v.contains('192.168.') && !v.contains('10.0.')) {
+                        return 'HTTPS fortement recommandé pour la sécurité';
+                      }
                       if (!v.startsWith('http')) return 'URL invalide (http/https)';
                       return null;
                     },
